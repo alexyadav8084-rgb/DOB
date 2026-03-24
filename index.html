@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Birth Certificate Editor</title>
+  <meta name="description" content="Upload, edit, and download birth certificate PDFs with ease. Edit fields like name, date of birth, Aadhaar number, and more." />
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- PDF.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+  <!-- pdf-lib -->
+  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+
+  <!-- Flatpickr date picker -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- ───────────────────────── HEADER ───────────────────────── -->
+  <header class="header">
+    <div class="header-inner">
+      <div class="brand">
+        <!-- Birth Certificate icon -->
+        <svg class="brand-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M9 12h6M9 16h4M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM9 8h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+        <span class="brand-text">BirthCert<span class="brand-accent">Editor</span></span>
+      </div>
+
+      <div class="header-actions">
+        <!-- Dark mode toggle -->
+        <button id="themeToggle" class="icon-btn" title="Toggle dark/light mode" aria-label="Toggle theme">
+          <svg id="iconMoon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <svg id="iconSun" style="display:none" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="12" cy="12" r="5" stroke="currentColor" stroke-width="2"/>
+            <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </button>
+
+        <!-- GitHub / Deploy hint -->
+        <span class="badge">Client-Side Only</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ───────────────────────── MAIN LAYOUT ───────────────────────── -->
+  <main class="main-layout">
+
+    <!-- ── UPLOAD STEP (shown when no PDF is loaded) ── -->
+    <section id="uploadSection" class="upload-section">
+      <div class="upload-card">
+        <div class="upload-icon-wrap">
+          <svg viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="40" cy="40" r="40" fill="url(#grad)" opacity="0.15"/>
+            <path d="M26 50V54a2 2 0 0 0 2 2h24a2 2 0 0 0 2-2v-4" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+            <path d="M40 44V24M33 31l7-7 7 7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <defs>
+              <linearGradient id="grad" x1="0" y1="0" x2="80" y2="80" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#6366f1"/>
+                <stop offset="1" stop-color="#8b5cf6"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <h1 class="upload-title">Birth Certificate Editor</h1>
+        <p class="upload-subtitle">Upload your birth certificate PDF. Edit fields client-side and download the updated file — no data ever leaves your device.</p>
+
+        <!-- Drop zone -->
+        <div id="dropZone" class="drop-zone" role="button" tabindex="0" aria-label="Click or drag PDF here">
+          <div class="drop-zone-inner">
+            <svg class="drop-icon" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="6" y="4" width="28" height="36" rx="3" stroke="currentColor" stroke-width="2.2"/>
+              <path d="M34 4v8h8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M34 4l8 8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+              <path d="M14 20h16M14 26h12M14 32h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            <p class="drop-main-text">Drag & drop your PDF here</p>
+            <p class="drop-sub-text">or click to browse files</p>
+            <input type="file" id="pdfFileInput" accept="application/pdf" hidden />
+            <button class="btn btn-primary" id="browseBtn">
+              <svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" width="16" height="16">
+                <path d="M3 7a2 2 0 0 1 2-2h2l2-2h4l2 2h2a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z" stroke="currentColor" stroke-width="1.8"/>
+              </svg>
+              Browse PDF
+            </button>
+          </div>
+        </div>
+
+        <div class="upload-hint">
+          <svg viewBox="0 0 16 16" fill="none" width="14" height="14"><circle cx="8" cy="8" r="7" stroke="currentColor" stroke-width="1.5"/><path d="M8 7v5M8 5v.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          Supports any birth certificate PDF. All processing is done in your browser.
+        </div>
+      </div>
+    </section>
+
+    <!-- ── EDITOR LAYOUT (shown after PDF is loaded) ── -->
+    <section id="editorSection" class="editor-section" style="display:none">
+
+      <!-- Sidebar -->
+      <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+          <h2 class="sidebar-title">Edit Fields</h2>
+          <button id="closeSidebar" class="icon-btn sidebar-toggle-close" title="Close sidebar">
+            <svg viewBox="0 0 24 24" fill="none" width="18" height="18"><path d="M18 6 6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+
+        <div class="sidebar-actions">
+          <button id="autoFillBtn" class="btn btn-ghost btn-sm">
+            <svg viewBox="0 0 20 20" fill="none" width="15" height="15"><path d="M4 10h12M10 4v12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="10" cy="10" r="8" stroke="currentColor" stroke-width="1.5"/></svg>
+            Auto Fill Sample
+          </button>
+          <button id="clearAllBtn" class="btn btn-ghost btn-sm">
+            <svg viewBox="0 0 20 20" fill="none" width="15" height="15"><path d="M4 4l12 12M4 16L16 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            Clear All
+          </button>
+        </div>
+
+        <!-- Fields form -->
+        <form id="fieldsForm" class="fields-form" novalidate>
+
+          <!-- Personal -->
+          <div class="field-group">
+            <div class="field-group-label">
+              <svg viewBox="0 0 16 16" fill="none" width="14" height="14"><circle cx="8" cy="6" r="3" stroke="currentColor" stroke-width="1.5"/><path d="M2 14c0-3.3 2.7-6 6-6s6 2.7 6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+              Personal Info
+            </div>
+
+            <div class="field-item">
+              <label for="f_name">Name <span class="required">*</span></label>
+              <input type="text" id="f_name" name="name" placeholder="Full name on certificate" autocomplete="off" />
+            </div>
+
+            <div class="field-item">
+              <label for="f_sex">Sex</label>
+              <div class="select-wrapper">
+                <select id="f_sex" name="sex">
+                  <option value="">— Select —</option>
+                  <option value="MALE">MALE</option>
+                  <option value="FEMALE">FEMALE</option>
+                  <option value="OTHER">OTHER</option>
+                </select>
+                <svg class="select-arrow" viewBox="0 0 10 6" fill="none" width="10"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+              </div>
+            </div>
+
+            <div class="field-item">
+              <label for="f_aadhar">Aadhaar No <span class="required">*</span></label>
+              <input type="text" id="f_aadhar" name="aadhar" placeholder="12-digit Aadhaar number" maxlength="12" pattern="\d{12}" autocomplete="off" inputmode="numeric" />
+              <span class="field-hint" id="aadhar_hint"></span>
+            </div>
+
+            <div class="field-item">
+              <label for="f_dob">Date of Birth</label>
+              <input type="text" id="f_dob" name="dob" placeholder="DD/MM/YYYY" autocomplete="off" class="date-input" />
+            </div>
+          </div>
+
+          <!-- Mother -->
+          <div class="field-group">
+            <div class="field-group-label">
+              <svg viewBox="0 0 16 16" fill="none" width="14" height="14"><circle cx="8" cy="5" r="3" stroke="currentColor" stroke-width="1.5"/><path d="M3 14c0-2.76 2.24-5 5-5s5 2.24 5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+              Mother's Details
+            </div>
+
+            <div class="field-item">
+              <label for="f_mother_name">Name of Mother</label>
+              <input type="text" id="f_mother_name" name="mother_name" placeholder="Mother's full name" autocomplete="off" />
+            </div>
+
+            <div class="field-item">
+              <label for="f_mother_aadhar">Mother's Aadhaar No</label>
+              <input type="text" id="f_mother_aadhar" name="mother_aadhar" placeholder="12-digit Aadhaar" maxlength="12" pattern="\d{12}" autocomplete="off" inputmode="numeric" />
+              <span class="field-hint" id="mother_aadhar_hint"></span>
+            </div>
+          </div>
+
+          <!-- Father -->
+          <div class="field-group">
+            <div class="field-group-label">
+              <svg viewBox="0 0 16 16" fill="none" width="14" height="14"><circle cx="8" cy="5" r="3" stroke="currentColor" stroke-width="1.5"/><path d="M3 14c0-2.76 2.24-5 5-5s5 2.24 5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+              Father's Details
+            </div>
+
+            <div class="field-item">
+              <label for="f_father_name">Name of Father</label>
+              <input type="text" id="f_father_name" name="father_name" placeholder="Father's full name" autocomplete="off" />
+            </div>
+
+            <div class="field-item">
+              <label for="f_father_aadhar">Father's Aadhaar No</label>
+              <input type="text" id="f_father_aadhar" name="father_aadhar" placeholder="12-digit Aadhaar" maxlength="12" pattern="\d{12}" autocomplete="off" inputmode="numeric" />
+              <span class="field-hint" id="father_aadhar_hint"></span>
+            </div>
+          </div>
+
+          <!-- Address -->
+          <div class="field-group">
+            <div class="field-group-label">
+              <svg viewBox="0 0 16 16" fill="none" width="14" height="14"><path d="M8 1C5.24 1 3 3.24 3 6c0 4.25 5 9 5 9s5-4.75 5-9c0-2.76-2.24-5-5-5z" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="6" r="1.5" stroke="currentColor" stroke-width="1.3"/></svg>
+              Address Details
+            </div>
+
+            <div class="field-item">
+              <label for="f_birth_address">Address at Time of Birth</label>
+              <textarea id="f_birth_address" name="birth_address" placeholder="Address of parents at time of birth" rows="3" autocomplete="off"></textarea>
+            </div>
+
+            <div class="field-item">
+              <label for="f_permanent_address">Permanent Address</label>
+              <textarea id="f_permanent_address" name="permanent_address" placeholder="Permanent address of parents" rows="3" autocomplete="off"></textarea>
+            </div>
+          </div>
+
+          <!-- Registration -->
+          <div class="field-group">
+            <div class="field-group-label">
+              <svg viewBox="0 0 16 16" fill="none" width="14" height="14"><rect x="2" y="1" width="12" height="14" rx="1.5" stroke="currentColor" stroke-width="1.5"/><path d="M5 6h6M5 9h4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+              Registration
+            </div>
+
+            <div class="field-item">
+              <label for="f_reg_date">Date of Registration</label>
+              <input type="text" id="f_reg_date" name="reg_date" placeholder="DD/MM/YYYY" autocomplete="off" class="date-input" />
+            </div>
+          </div>
+
+        </form>
+
+        <!-- Download button -->
+        <div class="sidebar-footer">
+          <button id="saveEditsBtn" class="btn btn-secondary btn-full">
+            <svg viewBox="0 0 20 20" fill="none" width="16" height="16"><path d="M4 14v2a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-2M10 3v9M7 9l3 3 3-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Save & Download PDF
+          </button>
+          <button id="uploadNewBtn" class="btn btn-ghost btn-full">
+            <svg viewBox="0 0 20 20" fill="none" width="16" height="16"><path d="M10 14V5M7 8l3-3 3 3M4 16h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Upload New PDF
+          </button>
+        </div>
+      </aside>
+
+      <!-- PDF Viewer -->
+      <div class="pdf-viewer-wrap">
+
+        <!-- Toolbar -->
+        <div class="viewer-toolbar">
+          <div class="toolbar-left">
+            <!-- Mobile: toggle sidebar -->
+            <button id="openSidebar" class="icon-btn toolbar-menu-btn" title="Open fields sidebar">
+              <svg viewBox="0 0 24 24" fill="none" width="20" height="20"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            </button>
+            <span class="pdf-name-label" id="pdfNameLabel">document.pdf</span>
+          </div>
+          <div class="toolbar-center">
+            <button id="prevPage" class="icon-btn" title="Previous page">
+              <svg viewBox="0 0 20 20" fill="none" width="18" height="18"><path d="M13 5l-5 5 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <span class="page-info"><span id="currentPage">1</span> / <span id="totalPages">1</span></span>
+            <button id="nextPage" class="icon-btn" title="Next page">
+              <svg viewBox="0 0 20 20" fill="none" width="18" height="18"><path d="M7 5l5 5-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+          <div class="toolbar-right">
+            <button id="zoomOut" class="icon-btn" title="Zoom out">
+              <svg viewBox="0 0 20 20" fill="none" width="18" height="18"><circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="1.8"/><path d="M6 9h6M15 15l2 2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </button>
+            <span class="zoom-label" id="zoomLabel">100%</span>
+            <button id="zoomIn" class="icon-btn" title="Zoom in">
+              <svg viewBox="0 0 20 20" fill="none" width="18" height="18"><circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="1.8"/><path d="M9 6v6M6 9h6M15 15l2 2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </button>
+            <button id="fitWidth" class="icon-btn" title="Fit to width">
+              <svg viewBox="0 0 20 20" fill="none" width="18" height="18"><path d="M3 10h14M3 6h2M15 6h2M3 14h2M15 14h2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Canvas container -->
+        <div class="pdf-canvas-container" id="pdfCanvasContainer">
+          <div class="pdf-page-wrap" id="pdfPageWrap">
+            <canvas id="pdfCanvas"></canvas>
+            <!-- Overlay for text positions (optional highlight) -->
+            <div id="textOverlay" class="text-overlay"></div>
+          </div>
+        </div>
+
+        <!-- Loading indicator -->
+        <div id="pdfLoader" class="pdf-loader" style="display:none">
+          <div class="spinner"></div>
+          <span>Rendering PDF…</span>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- ───────────────────────── TOAST ───────────────────────── -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <!-- ───────────────────────── SUCCESS MODAL ───────────────────────── -->
+  <div id="successModal" class="modal-overlay" style="display:none" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-icon success">
+        <svg viewBox="0 0 24 24" fill="none" width="32" height="32"><path d="M20 6 9 17l-5-5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <h3>PDF Downloaded!</h3>
+      <p>Your edited birth certificate has been saved to your downloads folder.</p>
+      <button id="modalClose" class="btn btn-primary">Great, thanks!</button>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
